@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock — Musical Fever</title>
+<link rel="stylesheet" href="variables.css">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="stock-card.css">
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-database-compat.js"></script>
+</head>
+<body>
+<div class="app">
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-top">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm12-2c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Musical Fever</div>
+        <div class="brand-sub"><span class="status-dot"></span>Sistema activo</div>
+      </div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Gestión</div>
+    <a class="nav-item active" data-page="stock">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="13" height="2" rx="1"/><rect x="9" y="7" width="8" height="2" rx="1"/><rect x="2" y="11" width="6" height="6" rx="1"/><rect x="9" y="11" width="13" height="2" rx="1"/><rect x="9" y="15" width="8" height="2" rx="1"/></svg>
+      Stock
+    </a>
+    <a class="nav-item" data-page="pedidos" href="pedidos.html">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Notas de Pedido
+    </a>
+    <div class="nav-section-label">Registros</div>
+    <a class="nav-item" data-page="historial" href="historial.html">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Historial
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="avatar">RA</div>
+      <div>
+        <div class="user-name">Ricardo A.</div>
+        <div class="user-role">Administrador</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── Main ── -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title">
+      <h1>Inventario / Stock</h1>
+      <p>Control de productos disponibles</p>
+    </div>
+    <div class="topbar-actions">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchInput" placeholder="Buscar producto o código…" oninput="filterStock()">
+      </div>
+      <button class="btn btn-primary" onclick="openModal('addModal')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Agregar producto
+      </button>
+    </div>
+  </div>
+
+  <div class="page-content">
+
+    <!-- Stats -->
+    <div class="stock-stats">
+      <div class="stat-card">
+        <div class="stat-label">Total productos</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Stock bajo</div>
+        <div class="stat-value" style="color:var(--red)" id="statLow">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Valor inventario</div>
+        <div class="stat-value" id="statValue">—</div>
+      </div>
+    </div>
+
+    <!-- Lista de productos (cards, vista mobile) -->
+    <div class="product-list" id="productList"></div>
+
+    <!-- Tabla de productos (vista desktop) -->
+    <div class="product-table-wrap">
+      <table class="product-table">
+        <thead>
+          <tr>
+            <th>Código</th>
+            <th>Producto</th>
+            <th>Precio venta</th>
+            <th>Stock</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="productTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="empty-state" id="emptyState" style="display:none">
+      <svg class="empty-state-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <p>Sin productos que coincidan.</p>
+    </div>
+    <div class="table-footer">
+      <span class="table-footer-text" id="footerInfo">Cargando…</span>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<!-- ── Modal: Editar ── -->
+<div class="modal-overlay" id="editModal" onclick="outsideClose(event,'editModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="editModalTitle">Editar producto</h2>
+        <p id="editModalCode" style="font-family:var(--font-mono);font-size:12px;color:var(--text-3);margin-top:3px"></p>
+      </div>
+      <button class="modal-close" onclick="closeModal('editModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Código</label>
+        <input class="form-input text-mono" id="editCode" type="text"
+          oninput="this.value=this.value.toUpperCase()" style="text-transform:uppercase">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nombre del producto</label>
+        <input class="form-input" id="editName" type="text">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cantidad</label>
+          <input class="form-input text-mono" id="editStock" type="number" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio (S/)</label>
+          <input class="form-input text-mono" id="editPrice" type="number" min="0" step="0.01">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <button class="btn btn-ghost" id="btnDeleteProduct" style="color:var(--red);border-color:#FECACA" onclick="deleteCurrentProduct()">Eliminar producto</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" onclick="closeModal('editModal')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveStock()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal: Agregar ── -->
+<div class="modal-overlay" id="addModal" onclick="outsideClose(event,'addModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2>Nuevo producto</h2>
+        <p style="font-size:12px;color:var(--text-3);margin-top:2px">Registrar en inventario</p>
+      </div>
+      <button class="modal-close" onclick="closeModal('addModal')">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Código</label>
+        <input class="form-input text-mono" id="addCode" type="text" placeholder="GTR-006"
+          oninput="this.value=this.value.toUpperCase()" style="text-transform:uppercase">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nombre del producto</label>
+        <input class="form-input" id="addName" type="text" placeholder="Ej: Guitarra Yamaha C40">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cantidad</label>
+          <input class="form-input text-mono" id="addStock" type="number" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Precio (S/)</label>
+          <input class="form-input text-mono" id="addPrice" type="number" min="0" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="addProduct()">Registrar producto</button>
+    </div>
+  </div>
+</div>
+
+<script src="firebase.js" defer></script>
+<script src="nav.js" defer></script>
+<script src="stock.js" defer></script>
+</body>
+</html>
